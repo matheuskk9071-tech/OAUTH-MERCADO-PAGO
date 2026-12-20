@@ -51,11 +51,11 @@ function validGuildId(value) {
 
 async function readBody(request) {
   const length = Number(request.headers.get("Content-Length") || 0);
-  if (length > 10000) throw new Error("Essa requisição veio maior que o permitido, caralho.");
+  if (length > 10000) throw new Error("Requisição maior que o permitido.");
   try {
     return await request.json();
   } catch {
-    throw new Error("JSON inválido. Arruma essa requisição, porra.");
+    throw new Error("JSON inválido.");
   }
 }
 
@@ -81,7 +81,7 @@ async function mpRequest(url, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data.message || data.error_description || data.error ||
-      `Mercado Pago respondeu com HTTP ${response.status}. Que merda!`;
+      `Mercado Pago respondeu com HTTP ${response.status}.`;
     throw new Error(String(message));
   }
   return data;
@@ -140,13 +140,13 @@ async function saveAccount(env, guildId, account) {
 
 async function getValidAccount(env, guildId) {
   const account = await getAccount(env, guildId);
-  if (!account) return { error: "Esse servidor ainda não conectou uma conta Mercado Pago, porra.", status: 404 };
+  if (!account) return { error: "Esse servidor ainda não conectou uma conta Mercado Pago.", status: 404 };
 
   const expiresSoon = account.expires_at && account.expires_at <= Date.now() + 120000;
   if (!expiresSoon) return { account };
 
   if (!account.refresh_token) {
-    return { error: "Autorização expirada. Conecta o Mercado Pago novamente.", status: 401 };
+    return { error: "Autorização expirada. Conecte o Mercado Pago novamente.", status: 401 };
   }
 
   try {
@@ -154,21 +154,21 @@ async function getValidAccount(env, guildId) {
     await saveAccount(env, guildId, updated);
     return { account: updated };
   } catch {
-    return { error: "Não foi possível renovar o token. Essa autorização deu ruim.", status: 401 };
+    return { error: "Não foi possível renovar o token. Conecte novamente.", status: 401 };
   }
 }
 
 async function startOAuth(request, env) {
   if (!authorized(request, env)) {
-    return json({ error: "Não autorizado, caralho! Confere o BOT_API_SECRET enviado pelo bot." }, 401);
+    return json({ error: "Não autorizado. Confira o BOT_API_SECRET enviado pelo bot." }, 401);
   }
 
   const missing = missingConfig(env);
-  if (missing.length) return json({ error: "Configuração incompleta. Falta configurar essa porra.", missing }, 500);
+  if (missing.length) return json({ error: "Configuração incompleta.", missing }, 500);
 
   const body = await readBody(request);
   const guildId = String(body.guild_id || body.guildId || "");
-  if (!validGuildId(guildId)) return json({ error: "guild_id inválido. Confere esse ID." }, 400);
+  if (!validGuildId(guildId)) return json({ error: "guild_id inválido." }, 400);
 
   const state = randomString(32);
   const verifier = randomString(64);
@@ -247,12 +247,12 @@ async function oauthCallback(request, env) {
 
     return html("Conta conectada!", "Sua conta Mercado Pago foi vinculada ao servidor Discord com sucesso. Pode fechar esta página.");
   } catch (error) {
-    return html("Não foi possível conectar", error.message || "Deu ruim nessa autorização.", 400);
+    return html("Não foi possível conectar", error.message || "Erro na autorização.", 400);
   }
 }
 
 async function getToken(request, env) {
-  if (!authorized(request, env)) return json({ error: "Não autorizado, caralho! Confere a autenticação." }, 401);
+  if (!authorized(request, env)) return json({ error: "Não autorizado." }, 401);
   const missing = missingConfig(env);
   if (missing.length) return json({ error: "Configuração incompleta.", missing }, 500);
 
@@ -275,8 +275,8 @@ async function getToken(request, env) {
 }
 
 async function accountStatus(request, env) {
-  if (!authorized(request, env)) return json({ error: "Não autorizado, porra! Confere a autenticação." }, 401);
-  if (!env.MP_KV) return json({ error: "KV não configurado nessa merda." }, 500);
+  if (!authorized(request, env)) return json({ error: "Não autorizado." }, 401);
+  if (!env.MP_KV) return json({ error: "KV não configurado." }, 500);
 
   const body = await readBody(request);
   const guildId = String(body.guild_id || body.guildId || "");
@@ -295,7 +295,7 @@ async function accountStatus(request, env) {
 }
 
 async function disconnectAccount(request, env) {
-  if (!authorized(request, env)) return json({ error: "Não autorizado, caralho!" }, 401);
+  if (!authorized(request, env)) return json({ error: "Não autorizado." }, 401);
   if (!env.MP_KV) return json({ error: "KV não configurado." }, 500);
 
   const body = await readBody(request);
@@ -317,15 +317,25 @@ export default {
         return json({ ok: true, service: "Return System", gateway: "Mercado Pago OAuth" });
       }
 
-      // Diagnóstico público: retorna somente booleanos, nunca valores secretos.
+      // Diagnóstico público: retorna somente booleanos e nomes dos bindings.
       if (path === "/debug/config" && method === "GET") {
-        return json({
-          bot_secret_configured: Boolean(env.BOT_API_SECRET),
-          mp_client_id_configured: Boolean(env.MP_CLIENT_ID),
-          mp_client_secret_configured: Boolean(env.MP_CLIENT_SECRET),
-          redirect_uri_configured: Boolean(env.MP_REDIRECT_URI),
+        const configured = {
+          bot_secret_configured: Boolean(String(env.BOT_API_SECRET || "").trim()),
+          mp_client_id_configured: Boolean(String(env.MP_CLIENT_ID || "").trim()),
+          mp_client_secret_configured: Boolean(String(env.MP_CLIENT_SECRET || "").trim()),
+          redirect_uri_configured: Boolean(String(env.MP_REDIRECT_URI || "").trim()),
           kv_configured: Boolean(env.MP_KV),
           assets_configured: Boolean(env.ASSETS)
+        };
+
+        const missing = Object.entries(configured)
+          .filter(([key, value]) => key.endsWith("_configured") && !value)
+          .map(([key]) => key.replace("_configured", ""));
+
+        return json({
+          ...configured,
+          missing,
+          available_bindings: Object.keys(env).sort()
         });
       }
 
@@ -341,10 +351,9 @@ export default {
 
       if (path === "/" && method === "GET") return html("Return System", "Gateway de integração com o Mercado Pago ativa.");
 
-      return json({ error: "Rota não encontrada, essa URL não existe nessa porra." }, 404);
+      return json({ error: "Rota não encontrada." }, 404);
     } catch (error) {
-      return json({ error: `Deu merda nessa porra: ${error.message || "Erro desconhecido."}` }, 500);
+      return json({ error: error.message || "Erro desconhecido." }, 500);
     }
   }
 };
-
