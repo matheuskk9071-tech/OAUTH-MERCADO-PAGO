@@ -1,0 +1,11 @@
+name = "nitros-bot"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[[kv_namespaces]]
+binding = "MP_KV"
+id = "3e4a5b9032f346629db5e0bbb00aece9"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
