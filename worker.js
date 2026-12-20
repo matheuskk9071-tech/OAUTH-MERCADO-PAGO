@@ -20,63 +20,29 @@ function json(data, status = 200) {
 }
 
 function html(title, message, status = 200) {
-  const safeTitle = escapeHtml(title);
-  const safeMessage = escapeHtml(message);
-
   return new Response(`<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${safeTitle} - Return System</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background: #080b12;
-      color: #f5f7ff;
-      font-family: Arial, sans-serif;
-    }
-    .card {
-      width: 100%;
-      max-width: 440px;
-      padding: 35px;
-      border: 1px solid #252c3a;
-      border-radius: 18px;
-      background: #111722;
-      text-align: center;
-      box-shadow: 0 20px 70px #0008;
-    }
-    .logo {
-      font-size: 13px;
-      letter-spacing: 4px;
-      color: #aab5ca;
-      margin-bottom: 25px;
-    }
-    h1 { font-size: 25px; margin-bottom: 12px; }
-    p { color: #aab5ca; line-height: 1.6; }
-    .status {
-      display: inline-block;
-      margin-bottom: 18px;
-      padding: 9px 14px;
-      border-radius: 20px;
-      background: #143526;
-      color: #68e5a2;
-      font-size: 13px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)} - Return System</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#080b12;color:#f5f7ff;font-family:Arial,sans-serif}
+.card{width:100%;max-width:440px;padding:35px;border:1px solid #252c3a;border-radius:18px;background:#111722;text-align:center;box-shadow:0 20px 70px #0008}
+.logo{font-size:13px;letter-spacing:4px;color:#aab5ca;margin-bottom:25px}
+h1{font-size:25px;margin-bottom:12px}
+p{color:#aab5ca;line-height:1.6}
+.status{display:inline-block;margin-bottom:18px;padding:9px 14px;border-radius:20px;background:#143526;color:#68e5a2;font-size:13px}
+</style>
 </head>
 <body>
-  <main class="card">
-    <div class="logo">RETURN SYSTEM</div>
-    <div class="status">● Sistema de integração</div>
-    <h1>${safeTitle}</h1>
-    <p>${safeMessage}</p>
-  </main>
+<main class="card">
+<div class="logo">RETURN SYSTEM</div>
+<div class="status">● Sistema de integração</div>
+<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(message)}</p>
+</main>
 </body>
 </html>`, {
     status,
@@ -88,7 +54,7 @@ function html(title, message, status = 200) {
 }
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
+  return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -117,10 +83,14 @@ function missingConfig(env, needsBotSecret = true) {
 }
 
 function authorized(request, env) {
-  if (!env.BOT_API_SECRET) return false;
+  const secret = String(env.BOT_API_SECRET || "").trim();
+  const authorization = String(
+    request.headers.get("Authorization") || ""
+  ).trim();
 
-  return request.headers.get("Authorization") ===
-    `Bearer ${env.BOT_API_SECRET}`;
+  if (!secret) return false;
+
+  return authorization === `Bearer ${secret}`;
 }
 
 function validGuildId(value) {
@@ -131,13 +101,13 @@ async function readBody(request) {
   const length = Number(request.headers.get("Content-Length") || 0);
 
   if (length > 10000) {
-    throw new Error("Corpo da requisição muito grande.");
+    throw new Error("Essa requisição veio gigante pra caralho.");
   }
 
   try {
     return await request.json();
   } catch {
-    throw new Error("JSON inválido.");
+    throw new Error("JSON inválido. Arruma essa porra de requisição.");
   }
 }
 
@@ -166,9 +136,7 @@ function randomString(size = 32) {
 
 async function createChallenge(verifier) {
   const data = new TextEncoder().encode(verifier);
-
   const hash = await crypto.subtle.digest("SHA-256", data);
-
   return base64Url(new Uint8Array(hash));
 }
 
@@ -185,7 +153,7 @@ async function mpRequest(url, options = {}) {
       data.message ||
       data.error_description ||
       data.error ||
-      `Erro no Mercado Pago: HTTP ${response.status}`;
+      `Mercado Pago respondeu com HTTP ${response.status}. Que merda!`;
 
     throw new Error(String(message));
   }
@@ -226,7 +194,7 @@ async function refreshToken(env, currentAccount) {
     })
   });
 
-  const updatedAccount = {
+  return {
     ...currentAccount,
     access_token: data.access_token,
     refresh_token: data.refresh_token || currentAccount.refresh_token,
@@ -234,16 +202,12 @@ async function refreshToken(env, currentAccount) {
     expires_at: tokenExpiration(data),
     updated_at: new Date().toISOString()
   };
-
-  return updatedAccount;
 }
 
 function tokenExpiration(data) {
   const seconds = Number(data.expires_in);
 
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return 0;
-  }
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
 
   return Date.now() + seconds * 1000;
 }
@@ -253,9 +217,7 @@ function tokenExpiration(data) {
 // ========================================
 
 async function getAccount(env, guildId) {
-  const raw = await env.MP_KV.get(
-    `${ACCOUNT_PREFIX}${guildId}`
-  );
+  const raw = await env.MP_KV.get(`${ACCOUNT_PREFIX}${guildId}`);
 
   if (!raw) return null;
 
@@ -278,7 +240,7 @@ async function getValidAccount(env, guildId) {
 
   if (!account) {
     return {
-      error: "Este servidor ainda não conectou uma conta Mercado Pago.",
+      error: "Esse servidor ainda não conectou o Mercado Pago, porra.",
       status: 404
     };
   }
@@ -287,26 +249,22 @@ async function getValidAccount(env, guildId) {
     account.expires_at &&
     account.expires_at <= Date.now() + 120000;
 
-  if (!expiresSoon) {
-    return { account };
-  }
+  if (!expiresSoon) return { account };
 
   if (!account.refresh_token) {
     return {
-      error: "A autorização expirou. Conecte novamente o Mercado Pago.",
+      error: "Autorização expirada. Conecta o Mercado Pago novamente.",
       status: 401
     };
   }
 
   try {
     const updated = await refreshToken(env, account);
-
     await saveAccount(env, guildId, updated);
-
     return { account: updated };
   } catch {
     return {
-      error: "Não foi possível renovar a autorização. Reconecte o Mercado Pago.",
+      error: "Não foi possível renovar o token. Essa autorização deu ruim.",
       status: 401
     };
   }
@@ -314,19 +272,20 @@ async function getValidAccount(env, guildId) {
 
 // ========================================
 // INICIAR CONEXÃO OAUTH
-// POST /auth/mercadopago/start
 // ========================================
 
 async function startOAuth(request, env) {
   if (!authorized(request, env)) {
-    return json({ error: "Não autorizado." }, 401);
+    return json({
+      error: "Não autorizado, caralho! Confere a autenticação do bot."
+    }, 401);
   }
 
   const missing = missingConfig(env);
 
   if (missing.length) {
     return json({
-      error: "Configuração incompleta.",
+      error: "Configuração incompleta. Falta configurar essa porra.",
       missing
     }, 500);
   }
@@ -335,9 +294,7 @@ async function startOAuth(request, env) {
   const guildId = String(body.guild_id || body.guildId || "");
 
   if (!validGuildId(guildId)) {
-    return json({
-      error: "guild_id inválido."
-    }, 400);
+    return json({ error: "guild_id inválido, confere esse ID." }, 400);
   }
 
   const state = randomString(32);
@@ -356,40 +313,13 @@ async function startOAuth(request, env) {
 
   const authorizationUrl = new URL(MP_AUTH_URL);
 
-  authorizationUrl.searchParams.set(
-    "client_id",
-    env.MP_CLIENT_ID
-  );
-
-  authorizationUrl.searchParams.set(
-    "response_type",
-    "code"
-  );
-
-  authorizationUrl.searchParams.set(
-    "platform_id",
-    "mp"
-  );
-
-  authorizationUrl.searchParams.set(
-    "state",
-    state
-  );
-
-  authorizationUrl.searchParams.set(
-    "redirect_uri",
-    env.MP_REDIRECT_URI
-  );
-
-  authorizationUrl.searchParams.set(
-    "code_challenge",
-    challenge
-  );
-
-  authorizationUrl.searchParams.set(
-    "code_challenge_method",
-    "S256"
-  );
+  authorizationUrl.searchParams.set("client_id", env.MP_CLIENT_ID);
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("platform_id", "mp");
+  authorizationUrl.searchParams.set("state", state);
+  authorizationUrl.searchParams.set("redirect_uri", env.MP_REDIRECT_URI);
+  authorizationUrl.searchParams.set("code_challenge", challenge);
+  authorizationUrl.searchParams.set("code_challenge_method", "S256");
 
   return json({
     ok: true,
@@ -398,8 +328,7 @@ async function startOAuth(request, env) {
 }
 
 // ========================================
-// CALLBACK DO MERCADO PAGO
-// GET /auth/mercadopago/callback
+// CALLBACK MERCADO PAGO
 // ========================================
 
 async function oauthCallback(request, env) {
@@ -408,13 +337,12 @@ async function oauthCallback(request, env) {
   if (missing.length) {
     return html(
       "Configuração incompleta",
-      `Configure as variáveis do Worker: ${missing.join(", ")}`,
+      `Configure no Worker: ${missing.join(", ")}`,
       500
     );
   }
 
   const url = new URL(request.url);
-
   const error = url.searchParams.get("error");
 
   if (error) {
@@ -442,12 +370,11 @@ async function oauthCallback(request, env) {
   if (!rawState) {
     return html(
       "Solicitação inválida",
-      "Esta autorização expirou ou já foi utilizada. Inicie a conexão novamente.",
+      "Essa autorização expirou ou já foi utilizada. Inicie novamente.",
       400
     );
   }
 
-  // O state é de uso único.
   await env.MP_KV.delete(stateKey);
 
   let stateData;
@@ -455,25 +382,16 @@ async function oauthCallback(request, env) {
   try {
     stateData = JSON.parse(rawState);
   } catch {
-    return html(
-      "Falha na conexão",
-      "Não foi possível validar a solicitação.",
-      400
-    );
+    return html("Falha na conexão", "Não foi possível validar a solicitação.", 400);
   }
 
   const guildId = String(stateData.guild_id || "");
 
   if (!validGuildId(guildId) || !stateData.verifier) {
-    return html(
-      "Falha na conexão",
-      "Os dados da autorização são inválidos.",
-      400
-    );
+    return html("Falha na conexão", "Os dados da autorização são inválidos.", 400);
   }
 
   try {
-    // Troca o código de autorização pelos tokens.
     const tokenData = await exchangeCode(
       env,
       code,
@@ -481,10 +399,9 @@ async function oauthCallback(request, env) {
     );
 
     if (!tokenData.access_token || !tokenData.refresh_token) {
-      throw new Error("O Mercado Pago não retornou os tokens necessários.");
+      throw new Error("Mercado Pago não retornou os tokens necessários.");
     }
 
-    // Consulta a conta autorizada.
     const profile = await mpRequest(`${MP_API_URL}/users/me`, {
       method: "GET",
       headers: {
@@ -509,7 +426,7 @@ async function oauthCallback(request, env) {
 
     return html(
       "Conta conectada!",
-      "Sua conta Mercado Pago foi vinculada com sucesso ao servidor Discord. Você já pode fechar esta página."
+      "Sua conta Mercado Pago foi vinculada com sucesso ao servidor Discord. Pode fechar esta página."
     );
   } catch (error) {
     return html(
@@ -522,21 +439,17 @@ async function oauthCallback(request, env) {
 
 // ========================================
 // BUSCAR TOKEN PARA O BOT
-// POST /internal/mp/token
 // ========================================
 
 async function getToken(request, env) {
   if (!authorized(request, env)) {
-    return json({ error: "Não autorizado." }, 401);
+    return json({ error: "Não autorizado, caralho! Confere a autenticação." }, 401);
   }
 
   const missing = missingConfig(env);
 
   if (missing.length) {
-    return json({
-      error: "Configuração incompleta.",
-      missing
-    }, 500);
+    return json({ error: "Configuração incompleta.", missing }, 500);
   }
 
   const body = await readBody(request);
@@ -566,16 +479,15 @@ async function getToken(request, env) {
 
 // ========================================
 // VERIFICAR CONTA CONECTADA
-// POST /internal/mp/status
 // ========================================
 
 async function accountStatus(request, env) {
   if (!authorized(request, env)) {
-    return json({ error: "Não autorizado." }, 401);
+    return json({ error: "Não autorizado, porra! Confere a autenticação." }, 401);
   }
 
   if (!env.MP_KV) {
-    return json({ error: "KV não configurado." }, 500);
+    return json({ error: "KV não configurado nessa merda." }, 500);
   }
 
   const body = await readBody(request);
@@ -588,10 +500,7 @@ async function accountStatus(request, env) {
   const account = await getAccount(env, guildId);
 
   if (!account) {
-    return json({
-      ok: true,
-      connected: false
-    });
+    return json({ ok: true, connected: false });
   }
 
   return json({
@@ -605,12 +514,11 @@ async function accountStatus(request, env) {
 
 // ========================================
 // DESVINCULAR CONTA
-// POST /internal/mp/disconnect
 // ========================================
 
 async function disconnectAccount(request, env) {
   if (!authorized(request, env)) {
-    return json({ error: "Não autorizado." }, 401);
+    return json({ error: "Não autorizado, caralho!" }, 401);
   }
 
   if (!env.MP_KV) {
@@ -671,7 +579,6 @@ export default {
         return await disconnectAccount(request, env);
       }
 
-      // Mantém o site estático disponível, quando configurado.
       if (
         env.ASSETS &&
         method === "GET" &&
@@ -684,17 +591,17 @@ export default {
       if (path === "/" && method === "GET") {
         return html(
           "Return System",
-          "Gateway de integração com o Mercado Pago ativo."
+          "Gateway de integração com o Mercado Pago ativa."
         );
       }
 
       return json({
-        error: "Rota não encontrada."
+        error: "Rota não encontrada, essa URL não existe nessa porra."
       }, 404);
 
     } catch (error) {
       return json({
-        error: error.message || "Erro interno do servidor."
+        error: `Deu merda nessa porra: ${error.message || "Erro desconhecido."}`
       }, 500);
     }
   }
