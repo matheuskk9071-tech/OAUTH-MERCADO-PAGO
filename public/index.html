@@ -3,35 +3,897 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080a10">
+  <meta name="description" content="Return System — gerenciamento e automação para servidores Discord.">
   <title>Return System</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <style>
-    * { box-sizing: border-box; }
-    body {
+    :root {
+      --bg: #080a10;
+      --surface: #10141e;
+      --surface2: #151b28;
+      --border: rgba(255,255,255,.075);
+      --text: #f5f6fa;
+      --muted: #8992a5;
+      --accent: #a78bfa;
+      --accent2: #7255dc;
+      --green: #65dba5;
+    }
+
+    * {
       margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
       min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(116,83,220,.19), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    button, a {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: auto;
+    }
+
+    /* HEADER */
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8,10,16,.82);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -.7px;
+    }
+
+    .brand-icon {
+      width: 39px;
+      height: 39px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      background: #080d19;
       color: white;
-      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #b59aff, #7051d6);
+      box-shadow: 0 5px 25px rgba(132,94,230,.28);
+      font-size: 20px;
     }
-    main {
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px;
+      background: rgba(255,255,255,.035);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .nav-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: .2s;
+    }
+
+    .nav-tab:hover,
+    .nav-tab.active {
+      color: white;
+      background: rgba(167,139,250,.15);
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    /* HERO */
+
+    .hero {
+      padding: 105px 0 85px;
       text-align: center;
-      padding: 40px;
-      background: #111827;
-      border: 1px solid #263449;
-      border-radius: 20px;
     }
-    h1 { color: #34d399; }
-    p { color: #94a3b8; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border: 1px solid rgba(167,139,250,.2);
+      border-radius: 30px;
+      background: rgba(167,139,250,.07);
+      color: #c5b4ff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow span {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: 1.06;
+      letter-spacing: -4px;
+      max-width: 850px;
+      margin: auto;
+    }
+
+    .gradient-text {
+      background: linear-gradient(100deg, #c7b5ff, #8d72ed, #d7caff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-description {
+      max-width: 580px;
+      margin: 25px auto 30px;
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 15px;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 47px;
+      padding: 0 21px;
+      border-radius: 11px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #a990ff, #7456dd);
+      color: white;
+      box-shadow: 0 8px 30px rgba(126,91,220,.22);
+      border: 0;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 35px rgba(126,91,220,.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,.045);
+      border: 1px solid var(--border);
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,.09);
+    }
+
+    /* PREVIEW */
+
+    .preview {
+      max-width: 820px;
+      margin: 60px auto 0;
+      padding: 13px;
+      border-radius: 19px;
+      border: 1px solid rgba(167,139,250,.2);
+      background: linear-gradient(145deg, #171c2a, #0c1019);
+      box-shadow: 0 25px 90px rgba(0,0,0,.4);
+      text-align: left;
+    }
+
+    .preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3b4050;
+    }
+
+    .preview-label {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .preview-content {
+      display: grid;
+      grid-template-columns: 175px 1fr;
+      gap: 13px;
+      padding-top: 13px;
+    }
+
+    .preview-sidebar {
+      padding: 13px;
+      background: rgba(255,255,255,.025);
+      border-radius: 11px;
+    }
+
+    .side-item {
+      padding: 10px;
+      margin-bottom: 5px;
+      color: var(--muted);
+      border-radius: 7px;
+      font-size: 11px;
+    }
+
+    .side-item.selected {
+      color: #d6caff;
+      background: rgba(167,139,250,.13);
+    }
+
+    .preview-main {
+      padding: 15px;
+    }
+
+    .preview-main h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .preview-main > p {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .preview-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 20px;
+    }
+
+    .mini-card {
+      padding: 13px;
+      background: rgba(255,255,255,.035);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .mini-card span {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .mini-card strong {
+      font-size: 17px;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .preview-bottom {
+      margin-top: 10px;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* SECTIONS */
+
+    .section {
+      padding: 75px 0;
+      scroll-margin-top: 100px;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 38px;
+    }
+
+    .section-heading h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(28px, 4vw, 39px);
+      letter-spacing: -1.5px;
+    }
+
+    .section-heading p {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+
+    .feature {
+      padding: 25px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+      transition: .25s;
+    }
+
+    .feature:hover {
+      transform: translateY(-4px);
+      border-color: rgba(167,139,250,.3);
+    }
+
+    .feature-icon {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      background: rgba(167,139,250,.12);
+      border: 1px solid rgba(167,139,250,.15);
+      border-radius: 12px;
+      color: #c6b4ff;
+      font-size: 19px;
+      margin-bottom: 20px;
+    }
+
+    .feature h3 {
+      font-size: 15px;
+      margin-bottom: 9px;
+    }
+
+    .feature p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    /* INTEGRATION */
+
+    .integration-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 35px;
+      align-items: center;
+      padding: 35px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(120deg, #151a28, #0e121b);
+    }
+
+    .integration-box h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 29px;
+      letter-spacing: -1px;
+      margin-bottom: 14px;
+    }
+
+    .integration-box p {
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 13px;
+    }
+
+    .integration-visual {
+      min-height: 180px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .integration-node {
+      width: 90px;
+      height: 90px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(167,139,250,.22);
+      background: rgba(167,139,250,.08);
+      border-radius: 19px;
+      font-size: 30px;
+    }
+
+    .integration-line {
+      width: 45px;
+      height: 2px;
+      background: linear-gradient(90deg, #7255dc, #b59aff);
+    }
+
+    /* FAQ */
+
+    .faq-list {
+      max-width: 760px;
+      margin: auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,.025);
+      overflow: hidden;
+    }
+
+    .faq-question {
+      width: 100%;
+      padding: 19px;
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      text-align: left;
+      color: white;
+      background: transparent;
+      border: 0;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .faq-question span:last-child {
+      color: var(--accent);
+      transition: .2s;
+    }
+
+    .faq-answer {
+      display: none;
+      padding: 0 19px 19px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .faq-item.open .faq-answer {
+      display: block;
+    }
+
+    .faq-item.open .faq-question span:last-child {
+      transform: rotate(45deg);
+    }
+
+    /* FOOTER */
+
+    footer {
+      margin-top: 50px;
+      border-top: 1px solid var(--border);
+      padding: 30px 0;
+    }
+
+    .footer-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .footer-content p {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .footer-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* MOBILE */
+
+    @media (max-width: 760px) {
+      .navbar {
+        height: auto;
+        min-height: 70px;
+        flex-wrap: wrap;
+        padding: 14px 0;
+      }
+
+      .header-status {
+        display: none;
+      }
+
+      .nav-tabs {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        justify-content: flex-start;
+      }
+
+      .nav-tab {
+        flex: 1;
+        white-space: nowrap;
+        padding: 10px 12px;
+      }
+
+      .hero {
+        padding: 75px 0 55px;
+      }
+
+      h1 {
+        letter-spacing: -2px;
+      }
+
+      .hero-description {
+        font-size: 13px;
+      }
+
+      .preview-content {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-sidebar {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+      }
+
+      .side-item {
+        white-space: nowrap;
+      }
+
+      .preview-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .features {
+        grid-template-columns: 1fr;
+      }
+
+      .integration-box {
+        grid-template-columns: 1fr;
+        padding: 24px;
+      }
+
+      .integration-visual {
+        min-height: 130px;
+      }
+
+      .section {
+        padding: 55px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <main>
-    <h1>Return System</h1>
-    <p>Gateway Mercado Pago</p>
-    <p>Status: Online</p>
-  </main>
+
+<header>
+  <div class="container navbar">
+    <a href="#inicio" class="brand">
+      <div class="brand-icon">R</div>
+      <span>Return System</span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Navegação principal">
+      <button class="nav-tab active" data-target="inicio">Início</button>
+      <button class="nav-tab" data-target="recursos">Recursos</button>
+      <button class="nav-tab" data-target="integracao">Integrações</button>
+      <button class="nav-tab" data-target="faq">FAQ</button>
+    </nav>
+
+    <div class="header-status">
+      <span class="status-dot"></span>
+      <span>Plataforma Return</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero container" id="inicio">
+
+    <div class="eyebrow">
+      <span></span>
+      Tecnologia para comunidades Discord
+    </div>
+
+    <h1>
+      Sua operação.<br>
+      <span class="gradient-text">Sob seu controle.</span>
+    </h1>
+
+    <p class="hero-description">
+      Uma plataforma desenvolvida para organizar, automatizar
+      e simplificar o gerenciamento da sua operação dentro do Discord.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#recursos" class="btn btn-primary">
+        Conhecer recursos <span>→</span>
+      </a>
+      <a href="#integracao" class="btn btn-secondary">
+        Ver integrações
+      </a>
+    </div>
+
+    <div class="preview">
+      <div class="preview-top">
+        <div class="window-dots">
+          <i></i><i></i><i></i>
+        </div>
+        <span class="preview-label">RETURN SYSTEM · DASHBOARD</span>
+        <span class="preview-label">●</span>
+      </div>
+
+      <div class="preview-content">
+        <aside class="preview-sidebar">
+          <div class="side-item selected">⌂ Visão geral</div>
+          <div class="side-item">▦ Produtos</div>
+          <div class="side-item">◈ Pagamentos</div>
+          <div class="side-item">⚙ Configurações</div>
+        </aside>
+
+        <div class="preview-main">
+          <h3>Painel de controle</h3>
+          <p>Organização centralizada da sua operação.</p>
+
+          <div class="preview-cards">
+            <div class="mini-card">
+              <span>Produtos</span>
+              <strong>Gestão</strong>
+            </div>
+            <div class="mini-card">
+              <span>Integrações</span>
+              <strong>Conexões</strong>
+            </div>
+            <div class="mini-card">
+              <span>Automação</span>
+              <strong>Sistema</strong>
+            </div>
+          </div>
+
+          <div class="preview-bottom">
+            RETURN SYSTEM · Central de gerenciamento
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="recursos">
+    <div class="section-heading">
+      <h2>Uma operação mais organizada.</h2>
+      <p>Ferramentas pensadas para facilitar o gerenciamento diário.</p>
+    </div>
+
+    <div class="features">
+      <article class="feature">
+        <div class="feature-icon">▦</div>
+        <h3>Gerenciamento</h3>
+        <p>Organize produtos, configurações e informações da sua operação em um único ambiente.</p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">⚡</div>
+        <h3>Automação</h3>
+        <p>Estruture processos automatizados para reduzir tarefas repetitivas no servidor.</p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">◈</div>
+        <h3>Pagamentos</h3>
+        <p>Prepare a integração com serviços de pagamento para centralizar sua operação comercial.</p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">♧</div>
+        <h3>Controle de acesso</h3>
+        <p>Organize permissões e níveis de acesso para administrar seu ambiente.</p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">⌘</div>
+        <h3>Integrações</h3>
+        <p>Conecte serviços externos e organize a comunicação entre seus sistemas.</p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">◉</div>
+        <h3>Centralização</h3>
+        <p>Tenha uma estrutura organizada para acompanhar os recursos da sua operação.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section container" id="integracao">
+    <div class="integration-box">
+      <div>
+        <div class="eyebrow">
+          <span></span>
+          Ecossistema conectado
+        </div>
+
+        <h2>Integração com o Mercado Pago.</h2>
+
+        <p>
+          O Return System está sendo preparado para conectar contas
+          Mercado Pago e integrar os processos de pagamento à operação
+          dos servidores Discord.
+        </p>
+      </div>
+
+      <div class="integration-visual">
+        <div class="integration-node">R</div>
+        <div class="integration-line"></div>
+        <div class="integration-node">◈</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="faq">
+    <div class="section-heading">
+      <h2>Perguntas frequentes.</h2>
+      <p>Informações sobre a plataforma.</p>
+    </div>
+
+    <div class="faq-list">
+      <article class="faq-item">
+        <button class="faq-question">
+          <span>O que é o Return System?</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-answer">
+          É uma plataforma voltada ao gerenciamento e à automação
+          de operações comerciais dentro de servidores Discord.
+        </div>
+      </article>
+
+      <article class="faq-item">
+        <button class="faq-question">
+          <span>Como funciona a integração com Mercado Pago?</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-answer">
+          A proposta é permitir que cada servidor conecte sua própria
+          conta Mercado Pago por meio de uma autorização segura.
+        </div>
+      </article>
+
+      <article class="faq-item">
+        <button class="faq-question">
+          <span>Preciso compartilhar minha senha?</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-answer">
+          A conexão é feita por autorização OAuth. A senha da conta
+          Mercado Pago não deve ser compartilhada com o bot.
+        </div>
+      </article>
+
+      <article class="faq-item">
+        <button class="faq-question">
+          <span>O sistema funciona em dispositivos móveis?</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-answer">
+          Esta página foi desenvolvida para se adaptar a celulares,
+          tablets e computadores.
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand">RETURN SYSTEM</div>
+    <p>© <span id="year"></span> Return System. Todos os direitos reservados.</p>
+    <p>Desenvolvido para Discord.</p>
+  </div>
+</footer>
+
+<script>
+  // Navegação entre seções
+  const tabs = document.querySelectorAll(".nav-tab");
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const target = document.getElementById(tab.dataset.target);
+
+      if (!target) return;
+
+      tabs.forEach(item => item.classList.remove("active"));
+      tab.classList.add("active");
+
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  });
+
+  // Perguntas frequentes
+  document.querySelectorAll(".faq-question").forEach(button => {
+    button.addEventListener("click", () => {
+      const item = button.closest(".faq-item");
+      item.classList.toggle("open");
+    });
+  });
+
+  // Ano automático
+  document.getElementById("year").textContent =
+    new Date().getFullYear();
+</script>
+
 </body>
 </html>
