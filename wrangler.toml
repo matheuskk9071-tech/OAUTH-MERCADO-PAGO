@@ -1,20 +1,15 @@
-{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nitros-bot",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-16",
-  "observability": {
-    "enabled": true
-  },
-  "kv_namespaces": [
-    {
-      "binding": "MP_KV",
-      "id": "3e4a5b9032f346629db5e0bbb00aece9"
-    }
-  ],
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": true
-  }
-}
+name = "nitros-bot"
+main = "worker.js"
+compatibility_date = "2026-12-16"
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "MP_KV"
+id = "3e4a5b9032f346629db5e0bbb00aece9"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
